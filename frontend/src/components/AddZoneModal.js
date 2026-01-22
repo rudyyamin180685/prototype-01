@@ -107,7 +107,7 @@ export default function AddZoneModal({ onClose, onAdd }) {
             <p className="text-xs text-muted-foreground">Leave empty to use default coordinates</p>
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3 pt-4 pb-2">
             <Button
               type="button"
               variant="outline"
@@ -123,6 +123,7 @@ export default function AddZoneModal({ onClose, onAdd }) {
             >
               Add Zone
             </Button>
+          </div>
           </div>
         </form>
       </div>
