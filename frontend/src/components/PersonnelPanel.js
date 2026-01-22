@@ -33,11 +33,11 @@ export default function PersonnelPanel({ personnel, onSelectPersonnel }) {
           <p className="text-center text-muted-foreground text-sm py-8">No personnel found</p>
         ) : (
           filteredPersonnel.map((person) => (
-            <button
+            <div
               key={person.id}
               data-testid={`personnel-item-${person.id}`}
               onClick={() => onSelectPersonnel(person)}
-              className="w-full p-3 border border-border rounded-lg hover:border-primary/50 transition-colors duration-200 text-left bg-card"
+              className="w-full p-3 border border-border rounded-lg hover:border-primary/50 transition-colors duration-200 cursor-pointer bg-card"
             >
               <div className="flex items-start justify-between mb-2">
                 <h3 className="font-heading font-semibold text-foreground text-sm">{person.name}</h3>
