@@ -42,14 +42,26 @@ export default function Dashboard({ user, onLogout }) {
     };
 
     socket.onmessage = (event) => {
-      const update = JSON.parse(event.data);
-      setPersonnel((prev) =>
-        prev.map((p) =>
-          p.id === update.id
-            ? { ...p, latitude: update.latitude, longitude: update.longitude, last_updated: update.last_updated }
-            : p
-        )
-      );
+      const message = JSON.parse(event.data);
+      
+      if (message.type === 'location') {
+        const update = message.data;
+        setPersonnel((prev) =>
+          prev.map((p) =>
+            p.id === update.id
+              ? { ...p, latitude: update.latitude, longitude: update.longitude, last_updated: update.last_updated }
+              : p
+          )
+        );
+      } else if (message.type === 'alert') {
+        const alert = message.data;
+        toast.error(alert.message, {
+          duration: 5000,
+          icon: alert.severity === 'critical' ? '🚨' : '⚠️',
+        });
+        // Refresh alerts list if needed
+        fetchAlerts();
+      }
     };
 
     socket.onerror = (error) => {
