@@ -1,8 +1,32 @@
-import { MapPin, Users, LogOut, Plus, Shield } from 'lucide-react';
+import { MapPin, Users, LogOut, Plus, Shield, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
 
-export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone }) {
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone, onShowAlerts }) {
   const canModify = user.role === 'admin' || user.role === 'manager';
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 10000); // Poll every 10 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/alerts/unread/count`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setUnreadCount(response.data.count);
+    } catch (error) {
+      console.error('Failed to fetch unread count:', error);
+    }
+  };
 
   return (
     <div className="w-64 bg-background border-r border-border flex flex-col" data-testid="sidebar">
