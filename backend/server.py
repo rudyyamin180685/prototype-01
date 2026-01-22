@@ -1,72 +1,347 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, WebSocket, WebSocketDisconnect
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+from passlib.context import CryptContext
+from jose import JWTError, jwt
+import asyncio
+import random
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+SECRET_KEY = os.environ.get('SECRET_KEY', 'your-secret-key-change-in-production')
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 1440
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+security = HTTPBearer()
+
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
+    email: EmailStr
+    full_name: str
+    role: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    full_name: str
+    role: str = "viewer"
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+    user: User
+
+class Personnel(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    employee_id: str
+    department: str
+    role: str
+    status: str
+    latitude: float
+    longitude: float
+    floor: int = 1
+    last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PersonnelCreate(BaseModel):
+    name: str
+    employee_id: str
+    department: str
+    role: str
+    latitude: float = 40.7128
+    longitude: float = -74.0060
+    floor: int = 1
+
+class LocationUpdate(BaseModel):
+    latitude: float
+    longitude: float
+    floor: int
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class Zone(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    zone_type: str
+    coordinates: List[List[float]]
+    floor: int = 1
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class ZoneCreate(BaseModel):
+    name: str
+    zone_type: str
+    coordinates: List[List[float]]
+    floor: int = 1
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
 
-# Include the router in the main app
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: str):
+        for connection in self.active_connections:
+            try:
+                await connection.send_text(message)
+            except:
+                pass
+
+manager = ConnectionManager()
+
+def verify_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password):
+    return pwd_context.hash(password)
+
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if user is None:
+        raise HTTPException(status_code=401, detail="User not found")
+    
+    if isinstance(user.get('created_at'), str):
+        user['created_at'] = datetime.fromisoformat(user['created_at'])
+    
+    return User(**user)
+
+@api_router.post("/auth/register", response_model=Token)
+async def register(user_input: UserCreate):
+    existing_user = await db.users.find_one({"email": user_input.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    hashed_password = get_password_hash(user_input.password)
+    user = User(
+        email=user_input.email,
+        full_name=user_input.full_name,
+        role=user_input.role
+    )
+    
+    user_doc = user.model_dump()
+    user_doc['hashed_password'] = hashed_password
+    user_doc['created_at'] = user_doc['created_at'].isoformat()
+    
+    await db.users.insert_one(user_doc)
+    
+    access_token = create_access_token(data={"sub": user.id})
+    return Token(access_token=access_token, token_type="bearer", user=user)
+
+@api_router.post("/auth/login", response_model=Token)
+async def login(user_input: UserLogin):
+    user_doc = await db.users.find_one({"email": user_input.email}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    if not verify_password(user_input.password, user_doc['hashed_password']):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    if isinstance(user_doc.get('created_at'), str):
+        user_doc['created_at'] = datetime.fromisoformat(user_doc['created_at'])
+    
+    user = User(**{k: v for k, v in user_doc.items() if k != 'hashed_password'})
+    access_token = create_access_token(data={"sub": user.id})
+    return Token(access_token=access_token, token_type="bearer", user=user)
+
+@api_router.get("/auth/me", response_model=User)
+async def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+@api_router.post("/personnel", response_model=Personnel)
+async def create_personnel(personnel_input: PersonnelCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role not in ["admin", "manager"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    personnel = Personnel(
+        **personnel_input.model_dump(),
+        status="active"
+    )
+    
+    personnel_doc = personnel.model_dump()
+    personnel_doc['last_updated'] = personnel_doc['last_updated'].isoformat()
+    
+    await db.personnel.insert_one(personnel_doc)
+    return personnel
+
+@api_router.get("/personnel", response_model=List[Personnel])
+async def get_personnel(current_user: User = Depends(get_current_user)):
+    personnel_list = await db.personnel.find({}, {"_id": 0}).to_list(1000)
+    
+    for p in personnel_list:
+        if isinstance(p.get('last_updated'), str):
+            p['last_updated'] = datetime.fromisoformat(p['last_updated'])
+    
+    return personnel_list
+
+@api_router.get("/personnel/{personnel_id}", response_model=Personnel)
+async def get_personnel_by_id(personnel_id: str, current_user: User = Depends(get_current_user)):
+    personnel = await db.personnel.find_one({"id": personnel_id}, {"_id": 0})
+    if not personnel:
+        raise HTTPException(status_code=404, detail="Personnel not found")
+    
+    if isinstance(personnel.get('last_updated'), str):
+        personnel['last_updated'] = datetime.fromisoformat(personnel['last_updated'])
+    
+    return Personnel(**personnel)
+
+@api_router.put("/personnel/{personnel_id}", response_model=Personnel)
+async def update_personnel(personnel_id: str, personnel_input: PersonnelCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role not in ["admin", "manager"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    existing = await db.personnel.find_one({"id": personnel_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Personnel not found")
+    
+    update_data = personnel_input.model_dump()
+    update_data['last_updated'] = datetime.now(timezone.utc).isoformat()
+    
+    await db.personnel.update_one({"id": personnel_id}, {"$set": update_data})
+    
+    updated = await db.personnel.find_one({"id": personnel_id}, {"_id": 0})
+    if isinstance(updated.get('last_updated'), str):
+        updated['last_updated'] = datetime.fromisoformat(updated['last_updated'])
+    
+    return Personnel(**updated)
+
+@api_router.delete("/personnel/{personnel_id}")
+async def delete_personnel(personnel_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    result = await db.personnel.delete_one({"id": personnel_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Personnel not found")
+    
+    return {"message": "Personnel deleted successfully"}
+
+@api_router.post("/zones", response_model=Zone)
+async def create_zone(zone_input: ZoneCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role not in ["admin", "manager"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    zone = Zone(**zone_input.model_dump())
+    zone_doc = zone.model_dump()
+    zone_doc['created_at'] = zone_doc['created_at'].isoformat()
+    
+    await db.zones.insert_one(zone_doc)
+    return zone
+
+@api_router.get("/zones", response_model=List[Zone])
+async def get_zones(current_user: User = Depends(get_current_user)):
+    zones = await db.zones.find({}, {"_id": 0}).to_list(1000)
+    
+    for z in zones:
+        if isinstance(z.get('created_at'), str):
+            z['created_at'] = datetime.fromisoformat(z['created_at'])
+    
+    return zones
+
+@api_router.delete("/zones/{zone_id}")
+async def delete_zone(zone_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    result = await db.zones.delete_one({"id": zone_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Zone not found")
+    
+    return {"message": "Zone deleted successfully"}
+
+@api_router.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+
+async def simulate_personnel_movement():
+    while True:
+        try:
+            personnel_list = await db.personnel.find({}, {"_id": 0}).to_list(1000)
+            
+            for person in personnel_list:
+                lat_change = random.uniform(-0.0005, 0.0005)
+                lng_change = random.uniform(-0.0005, 0.0005)
+                
+                new_lat = person['latitude'] + lat_change
+                new_lng = person['longitude'] + lng_change
+                
+                await db.personnel.update_one(
+                    {"id": person['id']},
+                    {"$set": {
+                        "latitude": new_lat,
+                        "longitude": new_lng,
+                        "last_updated": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
+                
+                update_data = {
+                    "id": person['id'],
+                    "latitude": new_lat,
+                    "longitude": new_lng,
+                    "last_updated": datetime.now(timezone.utc).isoformat()
+                }
+                
+                await manager.broadcast(json.dumps(update_data))
+            
+            await asyncio.sleep(3)
+        except Exception as e:
+            logger.error(f"Error in simulate_personnel_movement: {e}")
+            await asyncio.sleep(5)
+
+@app.on_event("startup")
+async def startup_event():
+    asyncio.create_task(simulate_personnel_movement())
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +352,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
