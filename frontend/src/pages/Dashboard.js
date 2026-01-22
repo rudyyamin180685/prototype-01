@@ -6,6 +6,7 @@ import Sidebar from "../components/Sidebar";
 import LiveMap from "../components/LiveMap";
 import PersonnelPanel from "../components/PersonnelPanel";
 import PersonnelDetails from "../components/PersonnelDetails";
+import AlertsPanel from "../components/AlertsPanel";
 import AddPersonnelModal from "../components/AddPersonnelModal";
 import AddZoneModal from "../components/AddZoneModal";
 import StatsCards from "../components/StatsCards";
