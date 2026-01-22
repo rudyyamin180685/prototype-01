@@ -228,6 +228,12 @@ export default function Dashboard({ user, onLogout }) {
                 onCreateTask={() => setShowCreateTask(true)}
                 userRole={user.role}
               />
+            ) : showDutyRoster ? (
+              <DutyRosterPanel
+                onClose={() => setShowDutyRoster(false)}
+                onCreateSchedule={() => setShowCreateSchedule(true)}
+                userRole={user.role}
+              />
             ) : selectedPersonnel ? (
               <PersonnelDetails
                 personnel={selectedPersonnel}
