@@ -39,7 +39,7 @@ export default function AddZoneModal({ onClose, onAdd }) {
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" data-testid="add-zone-modal">
       <div className="bg-card border-2 border-primary/30 rounded-lg max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl">
-        <div className="p-6 border-b border-border flex items-center justify-between">
+        <div className="p-6 border-b border-border flex items-center justify-between flex-shrink-0 bg-card">
           <h2 className="text-xl font-heading font-semibold text-foreground">Add Zone</h2>
           <button
             data-testid="close-modal"
@@ -50,7 +50,8 @@ export default function AddZoneModal({ onClose, onAdd }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+          <div className="p-6 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="zone-name" className="text-foreground">Zone Name</Label>
             <Input
