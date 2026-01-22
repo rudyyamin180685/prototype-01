@@ -8,9 +8,11 @@ import PersonnelPanel from "../components/PersonnelPanel";
 import PersonnelDetails from "../components/PersonnelDetails";
 import AlertsPanel from "../components/AlertsPanel";
 import PatrolTasksPanel from "../components/PatrolTasksPanel";
+import DutyRosterPanel from "../components/DutyRosterPanel";
 import AddPersonnelModal from "../components/AddPersonnelModal";
 import AddZoneModal from "../components/AddZoneModal";
 import CreatePatrolTaskModal from "../components/CreatePatrolTaskModal";
+import CreateDutyScheduleModal from "../components/CreateDutyScheduleModal";
 import StatsCards from "../components/StatsCards";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
