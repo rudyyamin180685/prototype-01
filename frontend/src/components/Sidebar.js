@@ -65,6 +65,15 @@ export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone, onS
               <ClipboardList className="w-4 h-4" />
               Patrol Tasks
             </Button>
+            <Button
+              data-testid="view-duty-roster-button"
+              onClick={onShowDutyRoster}
+              variant="outline"
+              className="w-full justify-start gap-2 text-foreground hover:bg-accent"
+            >
+              <Clock className="w-4 h-4" />
+              Duty Roster
+            </Button>
             {canModify && (
               <>
                 <Button
