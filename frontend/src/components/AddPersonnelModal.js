@@ -21,8 +21,8 @@ export default function AddPersonnelModal({ onClose, onAdd }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" data-testid="add-personnel-modal">
-      <div className="bg-background border border-border rounded-lg max-w-md w-full max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" data-testid="add-personnel-modal">
+      <div className="bg-card border-2 border-primary/30 rounded-lg max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl">
         <div className="p-6 border-b border-border flex items-center justify-between flex-shrink-0 bg-background">
           <h2 className="text-xl font-heading font-semibold text-foreground">Add Personnel</h2>
           <button
