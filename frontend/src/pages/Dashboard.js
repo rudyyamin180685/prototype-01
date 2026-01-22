@@ -23,6 +23,8 @@ export default function Dashboard({ user, onLogout }) {
   const [showAddPersonnel, setShowAddPersonnel] = useState(false);
   const [showAddZone, setShowAddZone] = useState(false);
   const [showAlerts, setShowAlerts] = useState(false);
+  const [showPatrolTasks, setShowPatrolTasks] = useState(false);
+  const [showCreateTask, setShowCreateTask] = useState(false);
   const [ws, setWs] = useState(null);
 
   const fetchPersonnel = async () => {
