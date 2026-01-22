@@ -250,6 +250,16 @@ export default function Dashboard({ user, onLogout }) {
           onAdd={handleAddZone}
         />
       )}
+
+      {showCreateTask && (
+        <CreatePatrolTaskModal
+          onClose={() => setShowCreateTask(false)}
+          onTaskCreated={() => {
+            toast.success('Task created successfully');
+            setShowPatrolTasks(true);
+          }}
+        />
+      )}
     </div>
   );
 }
