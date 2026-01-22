@@ -115,6 +115,35 @@ class Alert(BaseModel):
 class AlertUpdate(BaseModel):
     is_read: bool
 
+class PatrolTask(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    task_name: str
+    description: str
+    assigned_to: Optional[str] = None
+    assigned_name: Optional[str] = None
+    checkpoints: List[dict]
+    status: str = "pending"
+    priority: str = "medium"
+    due_date: Optional[datetime] = None
+    completed_checkpoints: List[str] = []
+    created_by: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    completed_at: Optional[datetime] = None
+
+class PatrolTaskCreate(BaseModel):
+    task_name: str
+    description: str
+    assigned_to: Optional[str] = None
+    checkpoints: List[dict]
+    priority: str = "medium"
+    due_date: Optional[datetime] = None
+
+class PatrolTaskUpdate(BaseModel):
+    status: Optional[str] = None
+    completed_checkpoints: Optional[List[str]] = None
+    completed_at: Optional[datetime] = None
+
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
