@@ -38,7 +38,7 @@ export default function AddZoneModal({ onClose, onAdd }) {
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" data-testid="add-zone-modal">
-      <div className="bg-card border-2 border-primary/30 rounded-lg max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div className="bg-zinc-900 border-2 border-primary/50 rounded-lg max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl">
         <div className="p-6 border-b border-border flex items-center justify-between flex-shrink-0 bg-card">
           <h2 className="text-xl font-heading font-semibold text-foreground">Add Zone</h2>
           <button
