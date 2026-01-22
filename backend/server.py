@@ -310,6 +310,53 @@ async def delete_zone(zone_id: str, current_user: User = Depends(get_current_use
     
     return {"message": "Zone deleted successfully"}
 
+@api_router.get("/alerts", response_model=List[Alert])
+async def get_alerts(current_user: User = Depends(get_current_user)):
+    alerts = await db.alerts.find({}, {"_id": 0}).sort("timestamp", -1).limit(100).to_list(100)
+    
+    for alert in alerts:
+        if isinstance(alert.get('timestamp'), str):
+            alert['timestamp'] = datetime.fromisoformat(alert['timestamp'])
+    
+    return alerts
+
+@api_router.get("/alerts/unread/count")
+async def get_unread_alerts_count(current_user: User = Depends(get_current_user)):
+    count = await db.alerts.count_documents({"is_read": False})
+    return {"count": count}
+
+@api_router.put("/alerts/{alert_id}", response_model=Alert)
+async def update_alert(alert_id: str, alert_update: AlertUpdate, current_user: User = Depends(get_current_user)):
+    result = await db.alerts.update_one(
+        {"id": alert_id},
+        {"$set": {"is_read": alert_update.is_read}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    
+    updated = await db.alerts.find_one({"id": alert_id}, {"_id": 0})
+    if isinstance(updated.get('timestamp'), str):
+        updated['timestamp'] = datetime.fromisoformat(updated['timestamp'])
+    
+    return Alert(**updated)
+
+@api_router.put("/alerts/mark-all-read")
+async def mark_all_alerts_read(current_user: User = Depends(get_current_user)):
+    await db.alerts.update_many({}, {"$set": {"is_read": True}})
+    return {"message": "All alerts marked as read"}
+
+@api_router.delete("/alerts/{alert_id}")
+async def delete_alert(alert_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    result = await db.alerts.delete_one({"id": alert_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    
+    return {"message": "Alert deleted successfully"}
+
 @api_router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
