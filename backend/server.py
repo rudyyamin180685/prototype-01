@@ -523,6 +523,138 @@ async def delete_patrol_task(task_id: str, current_user: User = Depends(get_curr
     
     return {"message": "Patrol task deleted successfully"}
 
+@api_router.post("/duty-schedules", response_model=DutySchedule)
+async def create_duty_schedule(schedule_input: DutyScheduleCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role not in ["admin", "manager"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    personnel = await db.personnel.find_one({"id": schedule_input.personnel_id}, {"_id": 0})
+    if not personnel:
+        raise HTTPException(status_code=404, detail="Personnel not found")
+    
+    schedule = DutySchedule(
+        **schedule_input.model_dump(),
+        personnel_name=personnel["name"]
+    )
+    
+    schedule_doc = schedule.model_dump()
+    schedule_doc['created_at'] = schedule_doc['created_at'].isoformat()
+    schedule_doc['start_time'] = schedule_doc['start_time'].isoformat()
+    schedule_doc['end_time'] = schedule_doc['end_time'].isoformat()
+    if schedule_doc.get('checked_in_at'):
+        schedule_doc['checked_in_at'] = schedule_doc['checked_in_at'].isoformat()
+    if schedule_doc.get('checked_out_at'):
+        schedule_doc['checked_out_at'] = schedule_doc['checked_out_at'].isoformat()
+    
+    await db.duty_schedules.insert_one(schedule_doc)
+    return schedule
+
+@api_router.get("/duty-schedules", response_model=List[DutySchedule])
+async def get_duty_schedules(current_user: User = Depends(get_current_user), status: Optional[str] = None):
+    query = {}
+    if status:
+        query["status"] = status
+    
+    schedules = await db.duty_schedules.find(query, {"_id": 0}).sort("start_time", -1).limit(500).to_list(500)
+    
+    for schedule in schedules:
+        if isinstance(schedule.get('created_at'), str):
+            schedule['created_at'] = datetime.fromisoformat(schedule['created_at'])
+        if isinstance(schedule.get('start_time'), str):
+            schedule['start_time'] = datetime.fromisoformat(schedule['start_time'])
+        if isinstance(schedule.get('end_time'), str):
+            schedule['end_time'] = datetime.fromisoformat(schedule['end_time'])
+        if schedule.get('checked_in_at') and isinstance(schedule['checked_in_at'], str):
+            schedule['checked_in_at'] = datetime.fromisoformat(schedule['checked_in_at'])
+        if schedule.get('checked_out_at') and isinstance(schedule['checked_out_at'], str):
+            schedule['checked_out_at'] = datetime.fromisoformat(schedule['checked_out_at'])
+    
+    return schedules
+
+@api_router.get("/duty-schedules/active")
+async def get_active_duty_schedules(current_user: User = Depends(get_current_user)):
+    now = datetime.now(timezone.utc)
+    schedules = await db.duty_schedules.find({
+        "status": {"$in": ["scheduled", "on_duty"]},
+        "start_time": {"$lte": now.isoformat()},
+        "end_time": {"$gte": now.isoformat()}
+    }, {"_id": 0}).to_list(100)
+    
+    for schedule in schedules:
+        if isinstance(schedule.get('start_time'), str):
+            schedule['start_time'] = datetime.fromisoformat(schedule['start_time'])
+        if isinstance(schedule.get('end_time'), str):
+            schedule['end_time'] = datetime.fromisoformat(schedule['end_time'])
+    
+    return schedules
+
+@api_router.put("/duty-schedules/{schedule_id}/check-in")
+async def check_in_duty(schedule_id: str, current_user: User = Depends(get_current_user)):
+    schedule = await db.duty_schedules.find_one({"id": schedule_id})
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Duty schedule not found")
+    
+    personnel = await db.personnel.find_one({"id": schedule["personnel_id"]}, {"_id": 0})
+    
+    update_data = {
+        "status": "on_duty",
+        "checked_in_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if personnel:
+        update_data["location_at_checkin"] = {
+            "latitude": personnel.get("latitude"),
+            "longitude": personnel.get("longitude")
+        }
+    
+    await db.duty_schedules.update_one({"id": schedule_id}, {"$set": update_data})
+    
+    return {"message": "Checked in successfully"}
+
+@api_router.put("/duty-schedules/{schedule_id}/check-out")
+async def check_out_duty(schedule_id: str, current_user: User = Depends(get_current_user)):
+    schedule = await db.duty_schedules.find_one({"id": schedule_id})
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Duty schedule not found")
+    
+    personnel = await db.personnel.find_one({"id": schedule["personnel_id"]}, {"_id": 0})
+    
+    update_data = {
+        "status": "completed",
+        "checked_out_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if personnel:
+        update_data["location_at_checkout"] = {
+            "latitude": personnel.get("latitude"),
+            "longitude": personnel.get("longitude")
+        }
+    
+    await db.duty_schedules.update_one({"id": schedule_id}, {"$set": update_data})
+    
+    return {"message": "Checked out successfully"}
+
+@api_router.get("/duty-violations", response_model=List[DutyViolation])
+async def get_duty_violations(current_user: User = Depends(get_current_user)):
+    violations = await db.duty_violations.find({}, {"_id": 0}).sort("timestamp", -1).limit(100).to_list(100)
+    
+    for violation in violations:
+        if isinstance(violation.get('timestamp'), str):
+            violation['timestamp'] = datetime.fromisoformat(violation['timestamp'])
+    
+    return violations
+
+@api_router.delete("/duty-schedules/{schedule_id}")
+async def delete_duty_schedule(schedule_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    result = await db.duty_schedules.delete_one({"id": schedule_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Duty schedule not found")
+    
+    return {"message": "Duty schedule deleted successfully"}
+
 @api_router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
