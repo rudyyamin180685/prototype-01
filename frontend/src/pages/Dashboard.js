@@ -100,6 +100,18 @@ export default function Dashboard({ user, onLogout }) {
     }
   };
 
+  const fetchAlerts = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/alerts`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      // Handle alerts data if needed
+    } catch (error) {
+      console.error('Failed to fetch alerts:', error);
+    }
+  };
+
   const handleAddPersonnel = async (data) => {
     try {
       const token = localStorage.getItem('token');
