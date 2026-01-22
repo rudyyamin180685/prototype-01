@@ -1,0 +1,160 @@
+{
+  "identity": {
+    "name": "E1: The Anti-AI Designer",
+    "mission": "Create a 'Tactical Dark' Realtime Locating System (RTLS) dashboard that feels like a high-precision command center. Avoid generic SaaS aesthetics. Prioritize data density, contrast, and situational awareness.",
+    "principles": [
+      "Fusion over Imitation: Mix 'Military HUD' precision with 'Swiss Design' clarity.",
+      "Emotion First: The user should feel 'In Control' and 'Alert'.",
+      "Content is King: The Map and Live Data are the heroes. UI recedes.",
+      "Zoom In: Use bold focus on selected personnel/assets.",
+      "Negative Space: Use dense grids for data, but breathing room for critical alerts."
+    ]
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Manrope, sans-serif",
+      "body": "Inter, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "weights": {
+      "heading": "600 (SemiBold) or 700 (Bold)",
+      "body": "400 (Regular) or 500 (Medium)",
+      "mono": "400 (Regular)"
+    },
+    "usage": {
+      "h1": "text-3xl md:text-4xl font-heading font-bold tracking-tight text-foreground",
+      "h2": "text-2xl font-heading font-semibold tracking-tight text-foreground",
+      "h3": "text-xl font-heading font-semibold text-foreground",
+      "body": "text-sm or text-base font-body text-muted-foreground leading-relaxed",
+      "caption": "text-xs font-body text-muted-foreground uppercase tracking-wider",
+      "data": "text-xs or text-sm font-mono text-foreground"
+    },
+    "installation": "Import fonts via Google Fonts in index.css: @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap');"
+  },
+  "colors": {
+    "theme": "dark",
+    "palette": {
+      "background": "#09090b",
+      "foreground": "#fafafa",
+      "card": "#09090b",
+      "card_foreground": "#fafafa",
+      "popover": "#09090b",
+      "popover_foreground": "#fafafa",
+      "primary": "#3b82f6",
+      "primary_foreground": "#ffffff",
+      "secondary": "#27272a",
+      "secondary_foreground": "#fafafa",
+      "muted": "#27272a",
+      "muted_foreground": "#a1a1aa",
+      "accent": "#27272a",
+      "accent_foreground": "#fafafa",
+      "destructive": "#ef4444",
+      "destructive_foreground": "#ffffff",
+      "border": "#27272a",
+      "input": "#27272a",
+      "ring": "#3b82f6"
+    },
+    "semantic": {
+      "success": "#22c55e",
+      "warning": "#eab308",
+      "danger": "#ef4444",
+      "info": "#3b82f6",
+      "map_bg": "#18181b",
+      "map_zone_safe": "rgba(34, 197, 94, 0.1)",
+      "map_zone_danger": "rgba(239, 68, 68, 0.1)",
+      "map_zone_restricted": "rgba(234, 179, 8, 0.1)"
+    },
+    "instructions": "Update tailwind.config.js and index.css to reflect these exact hex codes for the 'dark' theme. Ensure high contrast for data readability."
+  },
+  "layout": {
+    "structure": "Sidebar (Left, Fixed, 64px or 240px) + Main Content (Fluid).",
+    "grid_system": "Use 'Mode B: High Density Grid' for the dashboard. grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Gap-4.",
+    "spacing": {
+      "container_padding": "p-4 md:p-6 lg:p-8",
+      "element_gap": "gap-4",
+      "section_gap": "gap-8"
+    },
+    "z_index": {
+      "map": "z-0",
+      "overlays": "z-10",
+      "panels": "z-20",
+      "modals": "z-50",
+      "toasts": "z-50"
+    }
+  },
+  "components": {
+    "buttons": {
+      "style": "Sharp or slightly rounded (rounded-md). No pill shapes for this tactical look.",
+      "variants": {
+        "default": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+        "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        "ghost": "hover:bg-accent hover:text-accent-foreground",
+        "destructive": "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      }
+    },
+    "cards": {
+      "style": "Flat background (bg-card), 1px subtle border (border-border), no shadow. Header and Content separated by spacing, not lines.",
+      "hover": "hover:border-primary/50 transition-colors duration-200"
+    },
+    "inputs": {
+      "style": "bg-input/50 border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-md"
+    },
+    "tables": {
+      "style": "Compact density. Header: text-xs uppercase tracking-wider text-muted-foreground. Rows: border-b border-border hover:bg-muted/50."
+    },
+    "sidebar": {
+      "style": "Fixed left. Border-r border-border. bg-background. Navigation items: flex, items-center, gap-3, p-2, rounded-md, hover:bg-accent transition-colors. Active state: bg-accent text-accent-foreground."
+    },
+    "map_overlays": {
+      "style": "Glassmorphism: bg-black/80 backdrop-blur-md border border-white/10 rounded-lg shadow-xl. Use for 'Live Feed', 'Personnel Details', 'Filters'."
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "Use 'backdrop-blur-md bg-background/80' for sticky headers and floating map panels.",
+    "borders": "Use 'border-white/5' or 'border-white/10' for subtle separation in dark mode.",
+    "shadows": "Use 'shadow-lg' or 'shadow-xl' for floating elements to lift them off the map.",
+    "animations": {
+      "pulse": "animate-pulse for live status dots.",
+      "ping": "animate-ping for critical alerts.",
+      "transition": "transition-all duration-200 ease-in-out for hover states."
+    }
+  },
+  "assets": {
+    "icons": "Lucide React (default). Use specific icons: MapPin, Users, AlertTriangle, Activity, Settings, LogOut, Search, Filter, ChevronDown, X.",
+    "images": {
+      "personnel": [
+        {
+          "url": "https://images.unsplash.com/photo-1576669801820-a9ab287ac2d1?crop=entropy&cs=srgb&fm=jpg&q=85",
+          "alt": "Warehouse Operator",
+          "category": "personnel"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1615177393114-bd2917a4f74a?crop=entropy&cs=srgb&fm=jpg&q=85",
+          "alt": "Medical Staff",
+          "category": "personnel"
+        },
+        {
+          "url": "https://images.unsplash.com/photo-1737573744382-73c017a9ab25?crop=entropy&cs=srgb&fm=jpg&q=85",
+          "alt": "Office Staff",
+          "category": "personnel"
+        }
+      ]
+    }
+  },
+  "libraries": {
+    "map": "Leaflet (react-leaflet). Use a dark tile layer (e.g., CartoDB Dark Matter) to match the theme.",
+    "charts": "Recharts. Use simple LineCharts for history and PieCharts for occupancy.",
+    "motion": "Framer Motion for panel transitions (slide in from side).",
+    "notifications": "Sonner for real-time alerts."
+  },
+  "universal_guidelines": [
+    "DO NOT use gradients for backgrounds. Keep it flat and clean.",
+    "DO NOT center text in cards or tables. Left align for readability.",
+    "Ensure all interactive elements have 'data-testid'.",
+    "Use 'Manrope' for all headings to give it a distinct personality.",
+    "Use 'JetBrains Mono' for all IDs, coordinates, and timestamps.",
+    "Map markers should be distinct colors based on role (e.g., Blue=Staff, Green=Visitor, Red=Unauthorized).",
+    "Geofences should be semi-transparent polygons with clear borders."
+  ],
+  "instructions_to_main_agent": "1. Install necessary packages: 'npm install react-leaflet leaflet recharts framer-motion lucide-react'. 2. Configure Tailwind with the provided colors and fonts. 3. Build the Layout (Sidebar + Main). 4. Implement the Map component with simulated data. 5. Build the Dashboard widgets overlaying the map or in a grid. 6. Ensure the 'Tactical Dark' theme is consistent."
+}
