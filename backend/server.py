@@ -370,6 +370,7 @@ async def simulate_personnel_movement():
     while True:
         try:
             personnel_list = await db.personnel.find({}, {"_id": 0}).to_list(1000)
+            zones_list = await db.zones.find({}, {"_id": 0}).to_list(1000)
             
             for person in personnel_list:
                 lat_change = random.uniform(-0.0005, 0.0005)
@@ -387,6 +388,39 @@ async def simulate_personnel_movement():
                     }}
                 )
                 
+                # Check for geofence breaches
+                for zone in zones_list:
+                    if zone['zone_type'] in ['restricted', 'danger'] and zone['floor'] == person.get('floor', 1):
+                        if is_point_in_polygon(new_lat, new_lng, zone['coordinates']):
+                            # Check if alert already exists in last 5 minutes
+                            recent_alert = await db.alerts.find_one({
+                                "personnel_id": person['id'],
+                                "zone_id": zone['id'],
+                                "timestamp": {"$gte": (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()}
+                            })
+                            
+                            if not recent_alert:
+                                severity = "critical" if zone['zone_type'] == 'danger' else "warning"
+                                alert = Alert(
+                                    alert_type="geofence_breach",
+                                    severity=severity,
+                                    personnel_id=person['id'],
+                                    personnel_name=person['name'],
+                                    zone_id=zone['id'],
+                                    zone_name=zone['name'],
+                                    message=f"{person['name']} entered {zone['zone_type']} zone: {zone['name']}"
+                                )
+                                
+                                alert_doc = alert.model_dump()
+                                alert_doc['timestamp'] = alert_doc['timestamp'].isoformat()
+                                await db.alerts.insert_one(alert_doc)
+                                
+                                # Broadcast alert via WebSocket
+                                await manager.broadcast(json.dumps({
+                                    "type": "alert",
+                                    "data": alert_doc
+                                }))
+                
                 update_data = {
                     "id": person['id'],
                     "latitude": new_lat,
@@ -394,12 +428,35 @@ async def simulate_personnel_movement():
                     "last_updated": datetime.now(timezone.utc).isoformat()
                 }
                 
-                await manager.broadcast(json.dumps(update_data))
+                await manager.broadcast(json.dumps({
+                    "type": "location",
+                    "data": update_data
+                }))
             
             await asyncio.sleep(3)
         except Exception as e:
             logger.error(f"Error in simulate_personnel_movement: {e}")
             await asyncio.sleep(5)
+
+def is_point_in_polygon(lat, lng, polygon):
+    """Check if a point is inside a polygon using ray casting algorithm"""
+    x, y = lat, lng
+    n = len(polygon)
+    inside = False
+    
+    p1x, p1y = polygon[0]
+    for i in range(n + 1):
+        p2x, p2y = polygon[i % n]
+        if y > min(p1y, p2y):
+            if y <= max(p1y, p2y):
+                if x <= max(p1x, p2x):
+                    if p1y != p2y:
+                        xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
+                    if p1x == p2x or x <= xinters:
+                        inside = not inside
+        p1x, p1y = p2x, p2y
+    
+    return inside
 
 @app.on_event("startup")
 async def startup_event():
