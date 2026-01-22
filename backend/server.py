@@ -767,6 +767,8 @@ async def check_duty_violations():
         except Exception as e:
             logger.error(f"Error in check_duty_violations: {e}")
             await asyncio.sleep(60)
+
+async def simulate_personnel_movement():
     while True:
         try:
             personnel_list = await db.personnel.find({}, {"_id": 0}).to_list(1000)
