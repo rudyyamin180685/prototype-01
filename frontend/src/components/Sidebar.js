@@ -6,7 +6,7 @@ import axios from 'axios';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone, onShowAlerts, onShowPatrolTasks }) {
+export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone, onShowAlerts, onShowPatrolTasks, onShowDutyRoster }) {
   const canModify = user.role === 'admin' || user.role === 'manager';
   const [unreadCount, setUnreadCount] = useState(0);
 
