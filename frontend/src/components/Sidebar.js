@@ -56,6 +56,15 @@ export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone, onS
                 </span>
               )}
             </Button>
+            <Button
+              data-testid="view-patrol-tasks-button"
+              onClick={onShowPatrolTasks}
+              variant="outline"
+              className="w-full justify-start gap-2 text-foreground hover:bg-accent"
+            >
+              <ClipboardList className="w-4 h-4" />
+              Patrol Tasks
+            </Button>
             {canModify && (
               <>
                 <Button
