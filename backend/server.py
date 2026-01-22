@@ -144,6 +144,47 @@ class PatrolTaskUpdate(BaseModel):
     completed_checkpoints: Optional[List[str]] = None
     completed_at: Optional[datetime] = None
 
+class DutySchedule(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    personnel_id: str
+    personnel_name: str
+    shift_name: str
+    start_time: datetime
+    end_time: datetime
+    status: str = "scheduled"
+    checked_in_at: Optional[datetime] = None
+    checked_out_at: Optional[datetime] = None
+    location_at_checkin: Optional[dict] = None
+    location_at_checkout: Optional[dict] = None
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class DutyScheduleCreate(BaseModel):
+    personnel_id: str
+    shift_name: str
+    start_time: datetime
+    end_time: datetime
+    notes: Optional[str] = None
+
+class DutyScheduleUpdate(BaseModel):
+    status: Optional[str] = None
+    checked_in_at: Optional[datetime] = None
+    checked_out_at: Optional[datetime] = None
+    location_at_checkin: Optional[dict] = None
+    location_at_checkout: Optional[dict] = None
+
+class DutyViolation(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    duty_id: str
+    personnel_id: str
+    personnel_name: str
+    violation_type: str
+    severity: str
+    description: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
