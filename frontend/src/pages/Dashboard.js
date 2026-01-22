@@ -1,0 +1,201 @@
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import axios from "axios";
+import { toast } from "sonner";
+import Sidebar from "../components/Sidebar";
+import LiveMap from "../components/LiveMap";
+import PersonnelPanel from "../components/PersonnelPanel";
+import PersonnelDetails from "../components/PersonnelDetails";
+import AddPersonnelModal from "../components/AddPersonnelModal";
+import AddZoneModal from "../components/AddZoneModal";
+import StatsCards from "../components/StatsCards";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+export default function Dashboard({ user, onLogout }) {
+  const [personnel, setPersonnel] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [selectedPersonnel, setSelectedPersonnel] = useState(null);
+  const [showAddPersonnel, setShowAddPersonnel] = useState(false);
+  const [showAddZone, setShowAddZone] = useState(false);
+  const [ws, setWs] = useState(null);
+
+  useEffect(() => {
+    fetchPersonnel();
+    fetchZones();
+    connectWebSocket();
+
+    return () => {
+      if (ws) {
+        ws.close();
+      }
+    };
+  }, []);
+
+  const connectWebSocket = () => {
+    const wsUrl = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
+    const socket = new WebSocket(`${wsUrl}/api/ws`);
+
+    socket.onopen = () => {
+      console.log('WebSocket connected');
+    };
+
+    socket.onmessage = (event) => {
+      const update = JSON.parse(event.data);
+      setPersonnel((prev) =>
+        prev.map((p) =>
+          p.id === update.id
+            ? { ...p, latitude: update.latitude, longitude: update.longitude, last_updated: update.last_updated }
+            : p
+        )
+      );
+    };
+
+    socket.onerror = (error) => {
+      console.error('WebSocket error:', error);
+    };
+
+    socket.onclose = () => {
+      console.log('WebSocket disconnected');
+      setTimeout(connectWebSocket, 5000);
+    };
+
+    setWs(socket);
+  };
+
+  const fetchPersonnel = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/personnel`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setPersonnel(response.data);
+    } catch (error) {
+      toast.error('Failed to fetch personnel');
+    }
+  };
+
+  const fetchZones = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/zones`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setZones(response.data);
+    } catch (error) {
+      toast.error('Failed to fetch zones');
+    }
+  };
+
+  const handleAddPersonnel = async (data) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/personnel`, data, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Personnel added successfully');
+      fetchPersonnel();
+      setShowAddPersonnel(false);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to add personnel');
+    }
+  };
+
+  const handleDeletePersonnel = async (id) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API}/personnel/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Personnel deleted successfully');
+      fetchPersonnel();
+      setSelectedPersonnel(null);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to delete personnel');
+    }
+  };
+
+  const handleAddZone = async (data) => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(`${API}/zones`, data, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Zone added successfully');
+      fetchZones();
+      setShowAddZone(false);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to add zone');
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-background overflow-hidden">
+      <Sidebar
+        user={user}
+        onLogout={onLogout}
+        onAddPersonnel={() => setShowAddPersonnel(true)}
+        onAddZone={() => setShowAddZone(true)}
+      />
+
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="p-4 border-b border-border bg-background/80 backdrop-blur-md">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-heading font-semibold text-foreground">Real-Time Tracking</h1>
+              <p className="text-sm text-muted-foreground">Monitor personnel locations in real-time</p>
+            </div>
+            <StatsCards personnel={personnel} zones={zones} />
+          </div>
+        </div>
+
+        <div className="flex-1 flex overflow-hidden">
+          <div className="flex-1 relative">
+            <LiveMap
+              personnel={personnel}
+              zones={zones}
+              onSelectPersonnel={setSelectedPersonnel}
+              selectedPersonnel={selectedPersonnel}
+            />
+          </div>
+
+          <motion.div
+            initial={{ x: 300 }}
+            animate={{ x: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            className="w-80 border-l border-border bg-background overflow-y-auto"
+          >
+            {selectedPersonnel ? (
+              <PersonnelDetails
+                personnel={selectedPersonnel}
+                onClose={() => setSelectedPersonnel(null)}
+                onDelete={handleDeletePersonnel}
+                userRole={user.role}
+              />
+            ) : (
+              <PersonnelPanel
+                personnel={personnel}
+                onSelectPersonnel={setSelectedPersonnel}
+              />
+            )}
+          </motion.div>
+        </div>
+      </div>
+
+      {showAddPersonnel && (
+        <AddPersonnelModal
+          onClose={() => setShowAddPersonnel(false)}
+          onAdd={handleAddPersonnel}
+        />
+      )}
+
+      {showAddZone && (
+        <AddZoneModal
+          onClose={() => setShowAddZone(false)}
+          onAdd={handleAddZone}
+        />
+      )}
+    </div>
+  );
+}
