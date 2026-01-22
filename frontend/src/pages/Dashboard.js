@@ -210,6 +210,12 @@ export default function Dashboard({ user, onLogout }) {
               <AlertsPanel
                 onClose={() => setShowAlerts(false)}
               />
+            ) : showPatrolTasks ? (
+              <PatrolTasksPanel
+                onClose={() => setShowPatrolTasks(false)}
+                onCreateTask={() => setShowCreateTask(true)}
+                userRole={user.role}
+              />
             ) : selectedPersonnel ? (
               <PersonnelDetails
                 personnel={selectedPersonnel}
@@ -223,6 +229,7 @@ export default function Dashboard({ user, onLogout }) {
                 onSelectPersonnel={(p) => {
                   setSelectedPersonnel(p);
                   setShowAlerts(false);
+                  setShowPatrolTasks(false);
                 }}
               />
             )}
