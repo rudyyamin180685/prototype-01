@@ -47,7 +47,7 @@ export default function PersonnelPanel({ personnel, onSelectPersonnel }) {
               </div>
               <p className="text-xs font-mono text-muted-foreground mb-1">{person.employee_id}</p>
               <p className="text-xs text-muted-foreground">{person.department}</p>
-            </button>
+            </div>
           ))
         )}
       </div>
