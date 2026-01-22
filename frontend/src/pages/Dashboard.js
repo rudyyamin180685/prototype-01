@@ -163,6 +163,10 @@ export default function Dashboard({ user, onLogout }) {
         onLogout={onLogout}
         onAddPersonnel={() => setShowAddPersonnel(true)}
         onAddZone={() => setShowAddZone(true)}
+        onShowAlerts={() => {
+          setShowAlerts(true);
+          setSelectedPersonnel(null);
+        }}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden">
