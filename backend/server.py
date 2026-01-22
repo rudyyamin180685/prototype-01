@@ -664,7 +664,109 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         manager.disconnect(websocket)
 
-async def simulate_personnel_movement():
+async def check_duty_violations():
+    """Check for duty-related violations and generate alerts"""
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            
+            # Check for late check-ins (scheduled duty started but not checked in after 15 minutes)
+            late_threshold = (now - timedelta(minutes=15)).isoformat()
+            late_schedules = await db.duty_schedules.find({
+                "status": "scheduled",
+                "start_time": {"$lte": late_threshold}
+            }, {"_id": 0}).to_list(100)
+            
+            for schedule in late_schedules:
+                # Check if violation already exists
+                existing = await db.duty_violations.find_one({
+                    "duty_id": schedule["id"],
+                    "violation_type": "late_checkin"
+                })
+                
+                if not existing:
+                    violation = DutyViolation(
+                        duty_id=schedule["id"],
+                        personnel_id=schedule["personnel_id"],
+                        personnel_name=schedule["personnel_name"],
+                        violation_type="late_checkin",
+                        severity="warning",
+                        description=f"{schedule['personnel_name']} failed to check in for {schedule['shift_name']} shift"
+                    )
+                    
+                    violation_doc = violation.model_dump()
+                    violation_doc['timestamp'] = violation_doc['timestamp'].isoformat()
+                    await db.duty_violations.insert_one(violation_doc)
+                    
+                    # Create alert
+                    alert = Alert(
+                        alert_type="duty_violation",
+                        severity="warning",
+                        personnel_id=schedule["personnel_id"],
+                        personnel_name=schedule["personnel_name"],
+                        zone_id="",
+                        zone_name="Duty",
+                        message=f"{schedule['personnel_name']} missed check-in for {schedule['shift_name']}"
+                    )
+                    
+                    alert_doc = alert.model_dump()
+                    alert_doc['timestamp'] = alert_doc['timestamp'].isoformat()
+                    await db.alerts.insert_one(alert_doc)
+                    
+                    await manager.broadcast(json.dumps({
+                        "type": "alert",
+                        "data": alert_doc
+                    }))
+            
+            # Check for duty overtime (on duty for more than scheduled time + 30 minutes)
+            overtime_schedules = await db.duty_schedules.find({
+                "status": "on_duty",
+                "end_time": {"$lte": (now - timedelta(minutes=30)).isoformat()}
+            }, {"_id": 0}).to_list(100)
+            
+            for schedule in overtime_schedules:
+                existing = await db.duty_violations.find_one({
+                    "duty_id": schedule["id"],
+                    "violation_type": "overtime"
+                })
+                
+                if not existing:
+                    violation = DutyViolation(
+                        duty_id=schedule["id"],
+                        personnel_id=schedule["personnel_id"],
+                        personnel_name=schedule["personnel_name"],
+                        violation_type="overtime",
+                        severity="info",
+                        description=f"{schedule['personnel_name']} exceeded duty hours for {schedule['shift_name']}"
+                    )
+                    
+                    violation_doc = violation.model_dump()
+                    violation_doc['timestamp'] = violation_doc['timestamp'].isoformat()
+                    await db.duty_violations.insert_one(violation_doc)
+                    
+                    alert = Alert(
+                        alert_type="duty_violation",
+                        severity="info",
+                        personnel_id=schedule["personnel_id"],
+                        personnel_name=schedule["personnel_name"],
+                        zone_id="",
+                        zone_name="Duty",
+                        message=f"{schedule['personnel_name']} working overtime on {schedule['shift_name']}"
+                    )
+                    
+                    alert_doc = alert.model_dump()
+                    alert_doc['timestamp'] = alert_doc['timestamp'].isoformat()
+                    await db.alerts.insert_one(alert_doc)
+                    
+                    await manager.broadcast(json.dumps({
+                        "type": "alert",
+                        "data": alert_doc
+                    }))
+            
+            await asyncio.sleep(60)  # Check every minute
+        except Exception as e:
+            logger.error(f"Error in check_duty_violations: {e}")
+            await asyncio.sleep(60)
     while True:
         try:
             personnel_list = await db.personnel.find({}, {"_id": 0}).to_list(1000)
