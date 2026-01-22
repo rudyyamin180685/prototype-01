@@ -64,6 +64,20 @@ code {
 .leaflet-container {
   background: #18181b;
   font-family: 'Inter', sans-serif;
+  z-index: 0 !important;
+}
+
+.leaflet-pane {
+  z-index: 400 !important;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 400 !important;
+}
+
+.leaflet-popup-pane {
+  z-index: 450 !important;
 }
 
 .leaflet-popup-content-wrapper {
