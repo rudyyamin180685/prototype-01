@@ -169,6 +169,12 @@ export default function Dashboard({ user, onLogout }) {
         onAddZone={() => setShowAddZone(true)}
         onShowAlerts={() => {
           setShowAlerts(true);
+          setShowPatrolTasks(false);
+          setSelectedPersonnel(null);
+        }}
+        onShowPatrolTasks={() => {
+          setShowPatrolTasks(true);
+          setShowAlerts(false);
           setSelectedPersonnel(null);
         }}
       />
