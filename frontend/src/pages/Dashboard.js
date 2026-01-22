@@ -174,11 +174,19 @@ export default function Dashboard({ user, onLogout }) {
         onShowAlerts={() => {
           setShowAlerts(true);
           setShowPatrolTasks(false);
+          setShowDutyRoster(false);
           setSelectedPersonnel(null);
         }}
         onShowPatrolTasks={() => {
           setShowPatrolTasks(true);
           setShowAlerts(false);
+          setShowDutyRoster(false);
+          setSelectedPersonnel(null);
+        }}
+        onShowDutyRoster={() => {
+          setShowDutyRoster(true);
+          setShowAlerts(false);
+          setShowPatrolTasks(false);
           setSelectedPersonnel(null);
         }}
       />
