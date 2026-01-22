@@ -248,6 +248,7 @@ export default function Dashboard({ user, onLogout }) {
                   setSelectedPersonnel(p);
                   setShowAlerts(false);
                   setShowPatrolTasks(false);
+                  setShowDutyRoster(false);
                 }}
               />
             )}
@@ -275,6 +276,16 @@ export default function Dashboard({ user, onLogout }) {
           onTaskCreated={() => {
             toast.success('Task created successfully');
             setShowPatrolTasks(true);
+          }}
+        />
+      )}
+
+      {showCreateSchedule && (
+        <CreateDutyScheduleModal
+          onClose={() => setShowCreateSchedule(false)}
+          onScheduleCreated={() => {
+            toast.success('Schedule created successfully');
+            setShowDutyRoster(true);
           }}
         />
       )}
