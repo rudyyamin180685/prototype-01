@@ -73,11 +73,11 @@ export default function LiveMap({ personnel, zones, onSelectPersonnel, selectedP
   };
 
   return (
-    <div className="w-full h-full relative" data-testid="live-map">
+    <div className="w-full h-full relative z-0" data-testid="live-map">
       <MapContainer
         center={defaultCenter}
         zoom={15}
-        style={{ height: '100%', width: '100%' }}
+        style={{ height: '100%', width: '100%', zIndex: 0 }}
         zoomControl={true}
       >
         <TileLayer
