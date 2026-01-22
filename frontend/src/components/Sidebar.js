@@ -42,6 +42,20 @@ export default function Sidebar({ user, onLogout, onAddPersonnel, onAddZone, onS
         <div className="mb-6">
           <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-3 font-heading">Quick Actions</h3>
           <div className="space-y-2">
+            <Button
+              data-testid="view-alerts-button"
+              onClick={onShowAlerts}
+              variant="outline"
+              className="w-full justify-start gap-2 text-foreground hover:bg-accent relative"
+            >
+              <Bell className="w-4 h-4" />
+              Alerts
+              {unreadCount > 0 && (
+                <span className="absolute right-2 px-1.5 py-0.5 rounded-full bg-danger text-white text-xs font-mono">
+                  {unreadCount}
+                </span>
+              )}
+            </Button>
             {canModify && (
               <>
                 <Button
