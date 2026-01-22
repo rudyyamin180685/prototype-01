@@ -386,6 +386,102 @@ async def delete_alert(alert_id: str, current_user: User = Depends(get_current_u
     
     return {"message": "Alert deleted successfully"}
 
+@api_router.post("/patrol-tasks", response_model=PatrolTask)
+async def create_patrol_task(task_input: PatrolTaskCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role not in ["admin", "manager"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    assigned_name = None
+    if task_input.assigned_to:
+        personnel = await db.personnel.find_one({"id": task_input.assigned_to}, {"_id": 0})
+        if personnel:
+            assigned_name = personnel["name"]
+    
+    task = PatrolTask(
+        **task_input.model_dump(),
+        assigned_name=assigned_name,
+        created_by=current_user.id
+    )
+    
+    task_doc = task.model_dump()
+    task_doc['created_at'] = task_doc['created_at'].isoformat()
+    if task_doc.get('due_date'):
+        task_doc['due_date'] = task_doc['due_date'].isoformat()
+    if task_doc.get('completed_at'):
+        task_doc['completed_at'] = task_doc['completed_at'].isoformat()
+    
+    await db.patrol_tasks.insert_one(task_doc)
+    return task
+
+@api_router.get("/patrol-tasks", response_model=List[PatrolTask])
+async def get_patrol_tasks(current_user: User = Depends(get_current_user)):
+    query = {}
+    if current_user.role == "viewer":
+        personnel = await db.personnel.find_one({"name": current_user.full_name}, {"_id": 0})
+        if personnel:
+            query = {"assigned_to": personnel["id"]}
+    
+    tasks = await db.patrol_tasks.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    
+    for task in tasks:
+        if isinstance(task.get('created_at'), str):
+            task['created_at'] = datetime.fromisoformat(task['created_at'])
+        if task.get('due_date') and isinstance(task['due_date'], str):
+            task['due_date'] = datetime.fromisoformat(task['due_date'])
+        if task.get('completed_at') and isinstance(task['completed_at'], str):
+            task['completed_at'] = datetime.fromisoformat(task['completed_at'])
+    
+    return tasks
+
+@api_router.get("/patrol-tasks/{task_id}", response_model=PatrolTask)
+async def get_patrol_task(task_id: str, current_user: User = Depends(get_current_user)):
+    task = await db.patrol_tasks.find_one({"id": task_id}, {"_id": 0})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    if isinstance(task.get('created_at'), str):
+        task['created_at'] = datetime.fromisoformat(task['created_at'])
+    if task.get('due_date') and isinstance(task['due_date'], str):
+        task['due_date'] = datetime.fromisoformat(task['due_date'])
+    if task.get('completed_at') and isinstance(task['completed_at'], str):
+        task['completed_at'] = datetime.fromisoformat(task['completed_at'])
+    
+    return PatrolTask(**task)
+
+@api_router.put("/patrol-tasks/{task_id}", response_model=PatrolTask)
+async def update_patrol_task(task_id: str, task_update: PatrolTaskUpdate, current_user: User = Depends(get_current_user)):
+    existing = await db.patrol_tasks.find_one({"id": task_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    update_data = {k: v for k, v in task_update.model_dump().items() if v is not None}
+    
+    if update_data.get('completed_at'):
+        update_data['completed_at'] = update_data['completed_at'].isoformat()
+    
+    await db.patrol_tasks.update_one({"id": task_id}, {"$set": update_data})
+    
+    updated = await db.patrol_tasks.find_one({"id": task_id}, {"_id": 0})
+    if isinstance(updated.get('created_at'), str):
+        updated['created_at'] = datetime.fromisoformat(updated['created_at'])
+    if updated.get('due_date') and isinstance(updated['due_date'], str):
+        updated['due_date'] = datetime.fromisoformat(updated['due_date'])
+    if updated.get('completed_at') and isinstance(updated['completed_at'], str):
+        updated['completed_at'] = datetime.fromisoformat(updated['completed_at'])
+    
+    return PatrolTask(**updated)
+
+@api_router.delete("/patrol-tasks/{task_id}")
+async def delete_patrol_task(task_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    result = await db.patrol_tasks.delete_one({"id": task_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    return {"message": "Patrol task deleted successfully"}
+
 @api_router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
