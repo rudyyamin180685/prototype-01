@@ -105,7 +105,7 @@ export default function Login({ setUser }) {
                   type="password"
                   placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
                   className="bg-input/50 border-transparent focus:border-primary focus:ring-1 focus:ring-primary"
                 />
