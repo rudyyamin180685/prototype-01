@@ -22,8 +22,8 @@ export default function AddPersonnelModal({ onClose, onAdd }) {
 
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" data-testid="add-personnel-modal">
-      <div className="bg-background border border-border rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-border flex items-center justify-between sticky top-0 bg-background">
+      <div className="bg-background border border-border rounded-lg max-w-md w-full max-h-[90vh] flex flex-col">
+        <div className="p-6 border-b border-border flex items-center justify-between flex-shrink-0 bg-background">
           <h2 className="text-xl font-heading font-semibold text-foreground">Add Personnel</h2>
           <button
             data-testid="close-modal"
@@ -34,7 +34,8 @@ export default function AddPersonnelModal({ onClose, onAdd }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+          <div className="p-6 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name" className="text-foreground">Full Name</Label>
             <Input
