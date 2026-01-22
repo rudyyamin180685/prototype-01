@@ -131,7 +131,7 @@ export default function AddPersonnelModal({ onClose, onAdd }) {
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3 pt-4 pb-2">
             <Button
               type="button"
               variant="outline"
@@ -147,6 +147,7 @@ export default function AddPersonnelModal({ onClose, onAdd }) {
             >
               Add Personnel
             </Button>
+          </div>
           </div>
         </form>
       </div>
