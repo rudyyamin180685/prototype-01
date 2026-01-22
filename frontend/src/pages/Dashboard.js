@@ -21,17 +21,41 @@ export default function Dashboard({ user, onLogout }) {
   const [showAddZone, setShowAddZone] = useState(false);
   const [ws, setWs] = useState(null);
 
-  useEffect(() => {
-    fetchPersonnel();
-    fetchZones();
-    connectWebSocket();
+  const fetchPersonnel = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/personnel`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setPersonnel(response.data);
+    } catch (error) {
+      toast.error('Failed to fetch personnel');
+    }
+  };
 
-    return () => {
-      if (ws) {
-        ws.close();
-      }
-    };
-  }, []);
+  const fetchZones = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/zones`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setZones(response.data);
+    } catch (error) {
+      toast.error('Failed to fetch zones');
+    }
+  };
+
+  const fetchAlerts = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API}/alerts`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      // Handle alerts data if needed
+    } catch (error) {
+      console.error('Failed to fetch alerts:', error);
+    }
+  };
 
   const connectWebSocket = () => {
     const wsUrl = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
@@ -76,41 +100,17 @@ export default function Dashboard({ user, onLogout }) {
     setWs(socket);
   };
 
-  const fetchPersonnel = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/personnel`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setPersonnel(response.data);
-    } catch (error) {
-      toast.error('Failed to fetch personnel');
-    }
-  };
+  useEffect(() => {
+    fetchPersonnel();
+    fetchZones();
+    connectWebSocket();
 
-  const fetchZones = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/zones`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setZones(response.data);
-    } catch (error) {
-      toast.error('Failed to fetch zones');
-    }
-  };
-
-  const fetchAlerts = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API}/alerts`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      // Handle alerts data if needed
-    } catch (error) {
-      console.error('Failed to fetch alerts:', error);
-    }
-  };
+    return () => {
+      if (ws) {
+        ws.close();
+      }
+    };
+  }, []);
 
   const handleAddPersonnel = async (data) => {
     try {
