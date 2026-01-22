@@ -7,8 +7,10 @@ import LiveMap from "../components/LiveMap";
 import PersonnelPanel from "../components/PersonnelPanel";
 import PersonnelDetails from "../components/PersonnelDetails";
 import AlertsPanel from "../components/AlertsPanel";
+import PatrolTasksPanel from "../components/PatrolTasksPanel";
 import AddPersonnelModal from "../components/AddPersonnelModal";
 import AddZoneModal from "../components/AddZoneModal";
+import CreatePatrolTaskModal from "../components/CreatePatrolTaskModal";
 import StatsCards from "../components/StatsCards";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
