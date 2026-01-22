@@ -861,6 +861,7 @@ def is_point_in_polygon(lat, lng, polygon):
 @app.on_event("startup")
 async def startup_event():
     asyncio.create_task(simulate_personnel_movement())
+    asyncio.create_task(check_duty_violations())
 
 app.include_router(api_router)
 
