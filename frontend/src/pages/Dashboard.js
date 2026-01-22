@@ -196,7 +196,11 @@ export default function Dashboard({ user, onLogout }) {
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             className="w-80 border-l border-border bg-background overflow-y-auto"
           >
-            {selectedPersonnel ? (
+            {showAlerts ? (
+              <AlertsPanel
+                onClose={() => setShowAlerts(false)}
+              />
+            ) : selectedPersonnel ? (
               <PersonnelDetails
                 personnel={selectedPersonnel}
                 onClose={() => setSelectedPersonnel(null)}
@@ -206,7 +210,10 @@ export default function Dashboard({ user, onLogout }) {
             ) : (
               <PersonnelPanel
                 personnel={personnel}
-                onSelectPersonnel={setSelectedPersonnel}
+                onSelectPersonnel={(p) => {
+                  setSelectedPersonnel(p);
+                  setShowAlerts(false);
+                }}
               />
             )}
           </motion.div>
