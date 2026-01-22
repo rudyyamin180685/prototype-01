@@ -99,6 +99,22 @@ class ZoneCreate(BaseModel):
     coordinates: List[List[float]]
     floor: int = 1
 
+class Alert(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    alert_type: str
+    severity: str
+    personnel_id: str
+    personnel_name: str
+    zone_id: str
+    zone_name: str
+    message: str
+    is_read: bool = False
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AlertUpdate(BaseModel):
+    is_read: bool
+
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
